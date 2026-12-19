@@ -1,1 +1,44 @@
-loadstring(game:HttpGet("https://paste.fe4r.click/raw/1b9f0d4c-f58b-4454-8ac3-d126b69c5f5e"))()
+local LuckModule = {}
+
+-- Define your items/rarities and their base weights (higher weight = more common)
+LuckModule.Items = {
+	{ Name = "Common", Weight = 700 },
+	{ Name = "Rare", Weight = 200 },
+	{ Name = "Epic", Weight = 80 },
+	{ Name = "Legendary", Weight = 19 },
+	{ Name = "Mythic", Weight = 1 },
+}
+
+-- Rolls a random item using an optional luck multiplier (1 = normal luck, 2 = 2x luck)
+function LuckModule.Roll(luckMultiplier: number?)
+	local luck = math.max(1, luckMultiplier or 1)
+	local adjustedItems = {}
+	local totalWeight = 0
+
+	-- Adjust weights: boosts rarer items by scaling lower weights up relative to luck
+	for _, item in ipairs(LuckModule.Items) do
+		-- Items with lower base weights benefit more from higher luck multipliers
+		local effectiveWeight = item.Weight * (luck ^ (1 - (item.Weight / 1000)))
+		totalWeight += effectiveWeight
+		table.insert(adjustedItems, {
+			Name = item.Name,
+			Weight = effectiveWeight
+		})
+	end
+
+	-- Pick a random decimal between 0 and totalWeight
+	local rng = Random.new()
+	local roll = rng:NextNumber(0, totalWeight)
+	local cumulative = 0
+
+	for _, item in ipairs(adjustedItems) do
+		cumulative += item.Weight
+		if roll <= cumulative then
+			return item.Name
+		end
+	end
+
+	return LuckModule.Items[1].Name
+end
+
+return LuckModule
